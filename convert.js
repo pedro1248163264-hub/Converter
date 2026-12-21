@@ -57,6 +57,12 @@ function problem(status, message) {
   return Object.assign(new Error(message), { status })
 }
 
+function pandocDocument(text) {
+  const blocks = text.replace(/\r\n?/g, '\n').split(/\n{2,}/).filter(Boolean)
+    .map(para => ({ t: 'Para', c: [{ t: 'Str', c: para }] }))
+  return JSON.stringify({ 'pandoc-api-version': [1, 23, 1], meta: {}, blocks })
+}
+
 function run(command, args, { cwd, signal, env }) {
   return new Promise((resolve, reject) => {
     if (signal?.aborted) return reject(problem(499, 'Convers\u00e3o cancelada.'))
@@ -236,9 +242,11 @@ async function convert(cwd, from, to, signal, quality = 'alta', available = dete
     await fs.writeFile(path.join(cwd, textFile), text)
     if (to === 'txt') await fs.copyFile(path.join(cwd, textFile), path.join(cwd, output))
     if (to !== 'txt') {
-      const args = ['--sandbox', '--from', 'plain', '--to', docs[to], '--wrap=none']
+      const source = 'extracted.json'
+      await fs.writeFile(path.join(cwd, source), pandocDocument(text))
+      const args = ['--sandbox', '--from', 'json', '--to', docs[to], '--wrap=none']
       if (to === 'html') args.push('--standalone', '--metadata', 'title=Documento extraído do PDF')
-      await run('pandoc', [...args, '-o', output, textFile], options)
+      await run('pandoc', [...args, '-o', output, source], options)
     }
   } else if (tool === 'pdftoppm') {
     await run(tool, ['-f', '1', '-l', '1', '-scale-to', '2000', '-singlefile', to === 'jpg' ? '-jpeg' : '-png', input, 'converted'], options)
@@ -247,11 +255,9 @@ async function convert(cwd, from, to, signal, quality = 'alta', available = dete
     let reader = docs[from]
     if (from === 'txt') {
       const text = await fs.readFile(path.join(cwd, input), 'utf8')
-      const blocks = text.replace(/\r\n?/g, '\n').split(/\n{2,}/).filter(Boolean)
-        .map(para => ({ t: 'Para', c: [{ t: 'Str', c: para }] }))
       source = 'source.json'
       reader = 'json'
-      await fs.writeFile(path.join(cwd, source), JSON.stringify({ 'pandoc-api-version': [1, 23, 1], meta: {}, blocks }))
+      await fs.writeFile(path.join(cwd, source), pandocDocument(text))
     }
     const args = ['--sandbox', '--from', reader, '--to', to === 'pdf' ? 'plain' : docs[to], '--wrap=none']
     if (to === 'html') args.push('--standalone', '--metadata', 'title=Documento')
