@@ -5,7 +5,7 @@ const assert = require('node:assert/strict')
 const fs = require('node:fs/promises')
 const os = require('node:os')
 const path = require('node:path')
-const { catalog, convert, detect, engines, format } = require('../convert')
+const { canCopyStreams, catalog, convert, detect, engines, format } = require('../convert')
 
 const available = detect()
 
@@ -16,6 +16,17 @@ test('offers only valid conversions backed by installed engines', () => {
   assert.deepEqual(engines('pdf', 'epub'), ['pdftotext', 'pandoc'])
   assert.equal(engines('mp4', 'mp4'), null)
   assert.deepEqual(engines('mp4', 'mp3'), ['ffmpeg'])
+  assert.equal(canCopyStreams('mp4', [
+    { codec_type: 'video', codec_name: 'h264' },
+    { codec_type: 'audio', codec_name: 'aac' },
+  ]), true)
+  assert.equal(canCopyStreams('webm', [
+    { codec_type: 'video', codec_name: 'h264' },
+    { codec_type: 'audio', codec_name: 'aac' },
+  ]), false)
+  assert.equal(canCopyStreams('mp4', [
+    { codec_type: 'video', codec_name: 'vp9' },
+  ]), false)
   assert.deepEqual(catalog({}), {})
   assert.deepEqual(catalog({ pdftotext: true }), { pdf: ['txt'] })
 })

@@ -7,6 +7,7 @@
   "scripts": {
     "start": "node index.js",
     "dev": "node --watch index.js",
+    "benchmark:speed": "node scripts/benchmark-speed.js",
     "build:pages": "node scripts/build-pages.js",
     "test": "node --test"
   },

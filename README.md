@@ -11,7 +11,7 @@ npm ci
 npm run dev
 ```
 
-Acesse `http://localhost:3000`. Use `npm test` para os testes. O painel apresenta os formatos realmente habilitados pelas ferramentas do ambiente.
+Acesse `http://localhost:3000`. Use `npm test` para os testes. O painel apresenta os formatos realmente habilitados pelas ferramentas do ambiente. Para comparar a recodificação de vídeo com o caminho acelerado sem perda, execute `npm run benchmark:speed`.
 
 ## Conversões
 
