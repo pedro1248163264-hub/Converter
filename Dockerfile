@@ -17,7 +17,7 @@ RUN npm ci --omit=dev
 COPY --chown=node:node index.js convert.js ./
 COPY --chown=node:node views ./views
 COPY --chown=node:node public ./public
-COPY --chown=node:node .figma/make/setup ./setup-converters
+COPY --chown=node:node setup-converters.sh ./setup-converters
 
 USER node
 RUN chmod +x ./setup-converters && ./setup-converters

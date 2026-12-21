@@ -37,7 +37,7 @@ Em produção, isole o contêiner, limite CPU, memória e disco, e mantenha os c
 
 O Pages não roda Node.js, FFmpeg, Pandoc ou Poppler. O workflow `.github/workflows/pages.yml` publica uma versão estática que converte no navegador imagens PNG/JPG/WebP (incluindo entrada SVG) e textos TXT/Markdown/HTML. Os arquivos não são enviados nem guardados em servidor. Áudio, vídeo, PDF e formatos Office continuam disponíveis apenas na versão servida pelo backend.
 
-No Render, crie um **Web Service** a partir do repositório, escolha runtime **Docker** e use a raiz que contém este Dockerfile. O container instala FFmpeg, Poppler, Pandoc e Typst, e o app usa a porta fornecida pelo Render. Enquanto uma aba do site estiver aberta e visível, ela consulta `/api/health` a cada 10 minutos. Isso mantém a atividade durante uma sessão aberta, mas não evita o sleep quando todos fecham ou deixam as abas em segundo plano; para ficar sempre ativo, use uma instância paga.
+No Render, crie um **Web Service** a partir do repositório, escolha runtime **Docker** e use a raiz que contém este Dockerfile. O container instala FFmpeg, Poppler, Pandoc e Typst usando `setup-converters.sh`, e o app usa a porta fornecida pelo Render. Enquanto uma aba do site estiver aberta e visível, ela consulta `/api/health` a cada 10 minutos. Isso mantém a atividade durante uma sessão aberta, mas não evita o sleep quando todos fecham ou deixam as abas em segundo plano; para ficar sempre ativo, use uma instância paga.
 
 Para publicar, envie o projeto para o GitHub e selecione **Settings → Pages → GitHub Actions**. O workflow gera `public/index.html` com `npm run build:pages` a cada push na branch `main`.
 
