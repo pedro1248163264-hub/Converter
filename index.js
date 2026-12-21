@@ -17,7 +17,9 @@ function createApp(available = detect()) {
     res.set('X-Content-Type-Options', 'nosniff')
     next()
   })
-  app.use(express.static(path.join(__dirname, 'public')))
+  // `public/index.html` is the GitHub Pages build; Render must render the
+  // server-backed EJS catalog at `/` so PDF, audio, and video stay available.
+  app.use(express.static(path.join(__dirname, 'public'), { index: false }))
   app.get('/', (_req, res) => res.render('vira', { groups, pairs, types, aliases }))
   app.get('/api/health', (_req, res) => res.json({ status: 'ready', tools: available }))
 
