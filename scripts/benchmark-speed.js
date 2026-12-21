@@ -53,6 +53,8 @@ async function main() {
     const oldRuns = []
     const newRuns = []
     for (let i = 0; i < 3; i++) {
+      await fs.rm(oldPath, { force: true })
+      await fs.rm(path.join(cwd, 'converted.mkv'), { force: true })
       oldRuns.push(await timed(() => execute('ffmpeg', [
         '-nostdin', '-hide_banner', '-v', 'error', '-i', source,
         '-map_metadata', '-1', '-map_chapters', '-1', '-map', '0:v:0', '-map', '0:a:0?',
