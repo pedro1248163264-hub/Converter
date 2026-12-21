@@ -13,7 +13,7 @@ test('offers only valid conversions backed by installed engines', () => {
   assert.equal(format('jpeg'), 'jpg')
   assert.equal(format('constructor'), 'constructor')
   assert.equal(engines('mp3', 'mp4'), null)
-  assert.equal(engines('pdf', 'epub'), null)
+  assert.deepEqual(engines('pdf', 'epub'), ['pdftotext', 'pandoc'])
   assert.equal(engines('mp4', 'mp4'), null)
   assert.deepEqual(engines('mp4', 'mp3'), ['ffmpeg'])
   assert.deepEqual(catalog({}), {})

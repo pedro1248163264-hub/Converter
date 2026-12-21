@@ -73,8 +73,8 @@ function setOptions() {
 function showNote() {
   if (!selected) return
   if (target.value === 'pdf') say('O PDF preserva o texto, mas não o layout nem as imagens do original.')
-  else if (selected.from === 'pdf' && ['docx', 'epub', 'html', 'md'].includes(target.value)) say('Extrai o texto e aplica OCR em páginas escaneadas (português + inglês). Layout, imagens e tabelas podem se perder; OCR limitado a 20 páginas escaneadas.')
-  else if (selected.from === 'pdf' && target.value === 'txt') say('Extrai texto e aplica OCR em páginas escaneadas (português + inglês), até 20 páginas escaneadas por conversão.')
+  else if (selected.from === 'pdf' && ['docx', 'epub', 'html', 'md'].includes(target.value)) say('Extrai o texto e aplica OCR em páginas escaneadas (português + inglês). Layout, imagens e tabelas podem se perder.')
+  else if (selected.from === 'pdf' && target.value === 'txt') say('Extrai texto e aplica OCR em portugu\u00eas e ingl\u00eas.')
   else if (selected.from === 'pdf') say('Apenas a primeira página será convertida em imagem.')
   else if (selected.from === 'gif') say('Apenas o primeiro quadro será convertido.')
   else say()
@@ -144,7 +144,7 @@ form.addEventListener('submit', async (event) => {
   job = new AbortController()
   sync()
   cancel.focus()
-  say('Convertendo no seu dispositivo…')
+  say(serverMode && location.protocol !== 'file:' ? 'Convertendo no servidor' : 'Convertendo no seu dispositivo')
   try {
     if (location.protocol === 'file:' || !serverMode) {
       const blob = await convertInBrowser(file, from, to, quality.value)
