@@ -61,16 +61,12 @@ function run(command, args, { cwd, signal, env }) {
   return new Promise((resolve, reject) => {
     if (signal?.aborted) return reject(problem(499, 'Conversão cancelada.'))
     const child = spawn(command, args, { cwd, stdio: 'ignore', windowsHide: true, env: env ? { ...process.env, ...env } : process.env })
-    let timedOut = false
     const stop = () => child.kill('SIGKILL')
-    const timer = setTimeout(() => { timedOut = true; stop() }, 90_000)
     signal?.addEventListener('abort', stop, { once: true })
     child.once('error', () => reject(problem(503, 'Conversor indisponível no servidor.')))
     child.once('close', (code) => {
-      clearTimeout(timer)
       signal?.removeEventListener('abort', stop)
       if (signal?.aborted) reject(problem(499, 'Conversão cancelada.'))
-      else if (timedOut) reject(problem(504, 'A conversão demorou demais. Tente um arquivo menor.'))
       else if (code !== 0) reject(problem(422, 'Não foi possível ler ou converter este arquivo. Confira o formato e tente outro arquivo.'))
       else resolve()
     })
@@ -103,7 +99,6 @@ async function convert(cwd, from, to, signal, quality = 'alta', available = dete
     const imagePages = pages.flatMap((text, index) => text.trim() ? [] : [index + 1])
     if (imagePages.length) {
       if (!available.tesseract) throw problem(503, 'Este PDF parece escaneado, mas o OCR não está instalado no servidor.')
-      if (imagePages.length > 20) throw problem(413, 'O OCR aceita até 20 páginas escaneadas por conversão. Divida o PDF e tente novamente.')
       if (ocrRunning) throw problem(429, 'Outra conversão está usando o OCR. Tente novamente em instantes.')
       ocrRunning = true
       try {
