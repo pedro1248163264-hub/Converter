@@ -6,7 +6,7 @@ ENV NODE_ENV=production \
     PATH=/home/node/.local/share/vira-make/bin:$PATH
 
 RUN apt-get update \
- && apt-get install -y --no-install-recommends ffmpeg poppler-utils curl ca-certificates xz-utils \
+ && apt-get install -y --no-install-recommends ffmpeg poppler-utils tesseract-ocr tesseract-ocr-eng tesseract-ocr-por curl ca-certificates xz-utils \
  && rm -rf /var/lib/apt/lists/*
 
 WORKDIR /app

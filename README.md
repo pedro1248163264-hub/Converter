@@ -16,7 +16,7 @@ Acesse `http://localhost:3000`. Use `npm test` para os testes. O painel apresent
 ## Conversões
 
 - **Documentos:** HTML, EPUB, DOCX, Markdown e TXT. A saída em PDF preserva o texto, não o layout ou as imagens; conversões entre outros formatos também podem alterar a formatação.
-- **PDF:** extrai texto selecionável (sem OCR) ou exporta a primeira página em PNG ou JPG.
+- **PDF:** extrai texto para TXT, Markdown, HTML, DOCX ou EPUB; páginas escaneadas recebem OCR em português e inglês, até 20 páginas escaneadas por conversão. Layout, imagens e tabelas podem se perder. Também exporta a primeira página em PNG ou JPG.
 - **Imagens:** PNG, JPG, WebP, BMP e TIFF; GIF entra como imagem estática do primeiro quadro.
 - **Áudio e vídeo:** formatos comuns como MP3, WAV, FLAC, M4A, OGG, AAC, MP4, MOV, MKV, WebM e AVI. É possível extrair a faixa de áudio de um vídeo; os destinos dependem do tipo de entrada.
 

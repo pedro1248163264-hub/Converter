@@ -52,7 +52,7 @@ function createApp(available = detect()) {
         dir = await fs.mkdtemp(path.join(os.tmpdir(), 'vira-'))
         await fs.writeFile(path.join(dir, `source.${from}`), req.body)
         req.body = undefined
-        const file = await convert(dir, from, to, controller.signal, quality)
+        const file = await convert(dir, from, to, controller.signal, quality, available)
         if (controller.signal.aborted) return
         await new Promise((resolve, reject) => {
           res.set('Cache-Control', 'no-store')

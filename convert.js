@@ -8,7 +8,7 @@ const { availableParallelism } = require('node:os')
 const limit = 50 * 1024 * 1024
 const threads = Math.max(2, Math.min(4, availableParallelism()))
 const groups = [
-  { id: 'docs', title: 'Documentos', icon: 'file', description: 'Textos, ebooks e PDFs para ler, editar e compartilhar.', examples: [['html','pdf'], ['epub','docx'], ['pdf','txt']] },
+  { id: 'docs', title: 'Documentos', icon: 'file', description: 'Textos, ebooks e PDFs para ler, editar e compartilhar.', examples: [['html','pdf'], ['epub','docx'], ['pdf','docx']] },
   { id: 'images', title: 'Imagens', icon: 'image', description: 'Formatos para a web, compartilhamento ou edição.', examples: [['png','webp'], ['jpg','png'], ['webp','jpg']] },
   { id: 'audio', title: 'Áudio', icon: 'audio', description: 'Troque o formato de músicas, gravações e podcasts.', examples: [['wav','mp3'], ['flac','mp3'], ['m4a','wav']] },
   { id: 'video', title: 'Vídeo', icon: 'video', description: 'Mude o formato do vídeo ou extraia apenas o áudio.', examples: [['mp4','mp3'], ['mov','mp4'], ['mkv','webm']] },
@@ -28,7 +28,7 @@ const mediaOutput = {
   webm: ['-c:v', 'libvpx-vp9', '-deadline', 'realtime', '-cpu-used', '5', '-pix_fmt', 'yuv420p', '-c:a', 'libopus'],
   mkv: ['-c:v', 'libx264', '-preset', 'fast', '-pix_fmt', 'yuv420p', '-c:a', 'aac'],
 }
-const programs = { ffmpeg: '-version', pandoc: '--version', pdftotext: '-v', pdftoppm: '-v', typst: '--version' }
+const programs = { ffmpeg: '-version', pandoc: '--version', pdftotext: '-v', pdftoppm: '-v', tesseract: '--version', typst: '--version' }
 function detect() {
   return Object.fromEntries(Object.entries(programs).map(([program, flag]) => [program, spawnSync(program, [flag], { timeout: 4000, stdio: 'ignore' }).status === 0]))
 }
@@ -37,6 +37,7 @@ function engines(from, to) {
   if (!owns(types, from) || !owns(types, to) || from === to) return null
   if (from === 'pdf') {
     if (to === 'txt') return ['pdftotext']
+    if (['html', 'epub', 'docx', 'md'].includes(to)) return ['pdftotext', 'pandoc']
     if (to === 'png' || to === 'jpg') return ['pdftoppm']
     return null
   }
@@ -56,10 +57,10 @@ function problem(status, message) {
   return Object.assign(new Error(message), { status })
 }
 
-function run(command, args, { cwd, signal }) {
+function run(command, args, { cwd, signal, env }) {
   return new Promise((resolve, reject) => {
     if (signal?.aborted) return reject(problem(499, 'Conversão cancelada.'))
-    const child = spawn(command, args, { cwd, stdio: 'ignore', windowsHide: true })
+    const child = spawn(command, args, { cwd, stdio: 'ignore', windowsHide: true, env: env ? { ...process.env, ...env } : process.env })
     let timedOut = false
     const stop = () => child.kill('SIGKILL')
     const timer = setTimeout(() => { timedOut = true; stop() }, 90_000)
@@ -76,7 +77,8 @@ function run(command, args, { cwd, signal }) {
   })
 }
 
-async function convert(cwd, from, to, signal, quality = 'alta') {
+let ocrRunning = false
+async function convert(cwd, from, to, signal, quality = 'alta', available = detect()) {
   const tool = engines(from, to)?.[0]
   if (!tool) throw problem(400, 'Combinação de formatos inválida.')
   const input = `source.${from}`
@@ -93,9 +95,36 @@ async function convert(cwd, from, to, signal, quality = 'alta') {
       ...qualityArgs(to, quality), '-fs', String(limit * 3 + 1), output,
     ], options)
   } else if (tool === 'pdftotext') {
-    await run(tool, ['-enc', 'UTF-8', input, output], options)
-    if (!(await fs.readFile(path.join(cwd, output), 'utf8')).trim()) {
-      throw problem(422, 'Este PDF não tem texto selecionável. A extração não inclui OCR; tente converter a primeira página em imagem.')
+    const textFile = 'extracted.txt'
+    await run(tool, ['-layout', '-enc', 'UTF-8', input, textFile], options)
+    const extracted = await fs.readFile(path.join(cwd, textFile), 'utf8')
+    const pages = extracted.replace(/\r/g, '').split('\f')
+    while (pages.length > 1 && !pages.at(-1).trim()) pages.pop()
+    const imagePages = pages.flatMap((text, index) => text.trim() ? [] : [index + 1])
+    if (imagePages.length) {
+      if (!available.tesseract) throw problem(503, 'Este PDF parece escaneado, mas o OCR não está instalado no servidor.')
+      if (imagePages.length > 20) throw problem(413, 'O OCR aceita até 20 páginas escaneadas por conversão. Divida o PDF e tente novamente.')
+      if (ocrRunning) throw problem(429, 'Outra conversão está usando o OCR. Tente novamente em instantes.')
+      ocrRunning = true
+      try {
+        for (const page of imagePages) {
+          const prefix = `ocr-page-${page}`
+          await run('pdftoppm', ['-f', String(page), '-l', String(page), '-scale-to', '2200', '-gray', '-singlefile', '-png', input, prefix], options)
+          await run('tesseract', [`${prefix}.png`, prefix, '-l', 'por+eng', '--oem', '1', '--psm', '3'], { ...options, env: { OMP_THREAD_LIMIT: '1' } })
+          pages[page - 1] = (await fs.readFile(path.join(cwd, `${prefix}.txt`), 'utf8')).trim()
+        }
+      } finally {
+        ocrRunning = false
+      }
+    }
+    const text = pages.join('\n\n').trim()
+    if (!text) throw problem(422, 'Não foi possível reconhecer texto neste PDF. Tente um arquivo mais nítido.')
+    await fs.writeFile(path.join(cwd, textFile), text)
+    if (to === 'txt') await fs.copyFile(path.join(cwd, textFile), path.join(cwd, output))
+    if (to !== 'txt') {
+      const args = ['--sandbox', '--from', 'plain', '--to', docs[to], '--wrap=none']
+      if (to === 'html') args.push('--standalone', '--metadata', 'title=Documento extraído do PDF')
+      await run('pandoc', [...args, '-o', output, textFile], options)
     }
   } else if (tool === 'pdftoppm') {
     await run(tool, ['-f', '1', '-l', '1', '-scale-to', '2000', '-singlefile', to === 'jpg' ? '-jpeg' : '-png', input, 'converted'], options)

@@ -73,7 +73,8 @@ function setOptions() {
 function showNote() {
   if (!selected) return
   if (target.value === 'pdf') say('O PDF preserva o texto, mas não o layout nem as imagens do original.')
-  else if (selected.from === 'pdf' && target.value === 'txt') say('Extrai texto selecionável. Páginas escaneadas não passam por OCR.')
+  else if (selected.from === 'pdf' && ['docx', 'epub', 'html', 'md'].includes(target.value)) say('Extrai o texto e aplica OCR em páginas escaneadas (português + inglês). Layout, imagens e tabelas podem se perder; OCR limitado a 20 páginas escaneadas.')
+  else if (selected.from === 'pdf' && target.value === 'txt') say('Extrai texto e aplica OCR em páginas escaneadas (português + inglês), até 20 páginas escaneadas por conversão.')
   else if (selected.from === 'pdf') say('Apenas a primeira página será convertida em imagem.')
   else if (selected.from === 'gif') say('Apenas o primeiro quadro será convertido.')
   else say()
